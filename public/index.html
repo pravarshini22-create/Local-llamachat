@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="dark">
+  <title>Local Llama Chat | Local AI</title>
+  <link rel="stylesheet" href="/vendor/github-dark.min.css">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="app-layout" id="app-layout">
+    <!-- Sidebar -->
+    <aside class="sidebar" id="sidebar" aria-label="Chat history and navigation">
+      <div class="sidebar-top">
+        <div class="brand-row">
+          <div class="brand">
+            <span class="brand-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 3a7 7 0 0 0-7 7v4a3 3 0 0 0 3 3h1l3 4 3-4h1a3 3 0 0 0 3-3v-4a7 7 0 0 0-7-7Z"/>
+                <circle cx="9.5" cy="11" r="1" fill="currentColor" stroke="none"/>
+                <circle cx="14.5" cy="11" r="1" fill="currentColor" stroke="none"/>
+              </svg>
+            </span>
+            <span class="brand-name">Local AI</span>
+          </div>
+          <button type="button" id="sidebar-close-btn" class="icon-btn mobile-only" aria-label="Close sidebar">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M18 6 6 18"/>
+              <path d="m6 6 12 12"/>
+            </svg>
+          </button>
+        </div>
+
+        <button type="button" id="new-chat-btn" class="new-chat-btn">
+          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 5v14"/>
+            <path d="M5 12h14"/>
+          </svg>
+          <span>New Chat</span>
+        </button>
+      </div>
+
+      <!-- Conversation History -->
+      <nav class="history-section" aria-label="Conversations">
+        <div class="history-label-row">
+          <span class="history-heading">Conversations</span>
+          <span class="history-count" id="history-count">0</span>
+        </div>
+        <ul class="history-list" id="history-list"></ul>
+      </nav>
+
+      <!-- Sidebar footer info -->
+      <div class="sidebar-info">
+        <div class="local-badge" id="ollama-status-badge">
+          <span class="status-dot" id="ollama-status-dot" aria-hidden="true"></span>
+          <span id="ollama-status-text">Checking Ollama…</span>
+        </div>
+        <p class="sidebar-note">
+          Runs locally via Ollama. Conversations and PDFs stay on your computer.
+        </p>
+        <p class="model-meta">
+          Model: <code id="model-name">llama3.2:1b</code>
+        </p>
+      </div>
+    </aside>
+
+    <!-- Backdrop for mobile sidebar -->
+    <div class="sidebar-backdrop" id="sidebar-backdrop" hidden></div>
+
+    <!-- Main chat area -->
+    <main class="chat-shell">
+      <header class="chat-header">
+        <div class="header-left">
+          <button type="button" id="sidebar-open-btn" class="icon-btn mobile-only" aria-label="Open conversations menu">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M4 6h16"/>
+              <path d="M4 12h16"/>
+              <path d="M4 18h16"/>
+            </svg>
+          </button>
+          <div class="header-title-group">
+            <h1 class="chat-title">Local Llama Chat</h1>
+            <span class="chat-subtitle" id="active-chat-subtitle">New chat</span>
+          </div>
+        </div>
+        <div class="header-actions">
+          <span class="header-metric" id="header-last-metric" hidden></span>
+          <button type="button" id="open-docs-btn" class="header-btn" aria-label="Open PDF documents manager">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/>
+              <path d="M14 2v6h6"/>
+            </svg>
+            <span class="header-btn-label">PDF Docs</span>
+            <span class="pill-count" id="header-doc-count">0</span>
+          </button>
+          <button type="button" id="open-dashboard-btn" class="header-btn" aria-label="Open performance dashboard">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M3 3v18h18"/>
+              <path d="m7 14 4-4 3 3 5-6"/>
+            </svg>
+            <span class="header-btn-label">Stats</span>
+          </button>
+          <button type="button" id="open-settings-btn" class="header-btn" aria-label="Open model settings">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="3"/>
+              <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/>
+            </svg>
+            <span class="header-btn-label">Settings</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- Scrollable message list -->
+      <section class="chat-messages" id="chat-messages" aria-label="Conversation messages"></section>
+
+      <!-- Screen-reader announcement region for completed replies -->
+      <div id="sr-announcer" class="visually-hidden" aria-live="polite" aria-atomic="true"></div>
+
+      <!-- Bottom input area -->
+      <footer class="composer-area">
+        <div class="composer-toolbar">
+          <label class="rag-toggle" for="rag-toggle-checkbox">
+            <input type="checkbox" id="rag-toggle-checkbox">
+            <span>Answer from uploaded PDFs (RAG)</span>
+          </label>
+          <span class="rag-status-hint" id="rag-status-hint">No PDFs indexed</span>
+        </div>
+        <form id="chat-form" class="composer-form" novalidate>
+          <label for="message-input" class="visually-hidden">Message</label>
+          <textarea
+            id="message-input"
+            class="message-input"
+            rows="2"
+            placeholder="Type your message…"
+            aria-describedby="composer-hint"
+            autocomplete="off"
+          ></textarea>
+          <div class="composer-buttons">
+            <button type="button" id="stop-btn" class="stop-btn" hidden aria-label="Stop generating response">
+              <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor" aria-hidden="true">
+                <rect x="6" y="6" width="12" height="12" rx="2"/>
+              </svg>
+              <span>Stop</span>
+            </button>
+            <button type="submit" id="send-btn" class="send-btn" aria-label="Send message">
+              <span>Send</span>
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M22 2 11 13"/>
+                <path d="M22 2 15 22 11 13 2 9 22 2Z"/>
+              </svg>
+            </button>
+          </div>
+        </form>
+        <p id="composer-hint" class="composer-hint">
+          Press <kbd>Enter</kbd> to send &middot; <kbd>Shift</kbd> + <kbd>Enter</kbd> for a new line
+        </p>
+      </footer>
+    </main>
+  </div>
+
+  <!-- Native modal dialog: Rename conversation -->
+  <dialog id="rename-dialog" class="modal-dialog" aria-labelledby="rename-dialog-title">
+    <form method="dialog" id="rename-form" class="modal-form">
+      <h1 id="rename-dialog-title" class="modal-title">Rename Conversation</h1>
+      <div class="form-field">
+        <label for="rename-input" class="field-label">Title</label>
+        <input type="text" id="rename-input" class="text-input" maxlength="80" required autofocus autocomplete="off">
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn-secondary" id="rename-cancel-btn">Cancel</button>
+        <button type="submit" class="btn-primary" value="save">Save</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Native modal dialog: Delete conversation confirmation -->
+  <dialog id="delete-dialog" class="modal-dialog" aria-labelledby="delete-dialog-title">
+    <form method="dialog" id="delete-form" class="modal-form">
+      <h1 id="delete-dialog-title" class="modal-title">Delete Conversation?</h1>
+      <p class="modal-body" id="delete-dialog-body">
+        This will permanently remove this conversation from your local browser storage.
+      </p>
+      <div class="modal-actions">
+        <button type="submit" class="btn-secondary" value="cancel" autofocus>Cancel</button>
+        <button type="submit" class="btn-danger" value="delete">Delete</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Native modal dialog: PDF Documents & RAG -->
+  <dialog id="docs-dialog" class="modal-dialog modal-wide" aria-labelledby="docs-dialog-title">
+    <div class="modal-form">
+      <div class="modal-header-row">
+        <h1 id="docs-dialog-title" class="modal-title">PDF Documents (Local RAG)</h1>
+        <button type="button" class="icon-btn" id="docs-close-btn" aria-label="Close documents dialog">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M18 6 6 18"/>
+            <path d="m6 6 12 12"/>
+          </svg>
+        </button>
+      </div>
+
+      <div id="rag-health-banner" class="notice-banner" role="status">
+        Checking PDF &amp; RAG service status…
+      </div>
+
+      <form id="pdf-upload-form" class="upload-box">
+        <div class="form-field">
+          <label for="pdf-file-input" class="field-label">Upload one or more PDF files</label>
+          <input type="file" id="pdf-file-input" class="file-input" accept=".pdf,application/pdf" multiple>
+        </div>
+
+        <div class="two-col-fields">
+          <div class="form-field">
+            <label for="chunk-size-input" class="field-label">Chunk size (chars)</label>
+            <input type="number" id="chunk-size-input" class="text-input" min="200" max="4000" step="50" value="800">
+          </div>
+          <div class="form-field">
+            <label for="chunk-overlap-input" class="field-label">Chunk overlap (chars)</label>
+            <input type="number" id="chunk-overlap-input" class="text-input" min="0" max="1000" step="25" value="150">
+          </div>
+        </div>
+
+        <div class="upload-actions-row">
+          <button type="submit" id="pdf-upload-btn" class="btn-primary">Upload &amp; Index</button>
+          <span id="pdf-upload-status" class="inline-status" role="status"></span>
+        </div>
+      </form>
+
+      <div class="docs-list-section">
+        <div class="history-label-row">
+          <span class="history-heading">Indexed Documents</span>
+          <span class="history-count" id="docs-summary-count">0 docs · 0 chunks</span>
+        </div>
+        <ul id="indexed-docs-list" class="indexed-docs-list"></ul>
+        <p class="field-hint">
+          Checked documents are searched when PDF RAG mode is enabled. If none are checked, all indexed PDFs are searched.
+        </p>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Native modal dialog: Model Settings -->
+  <dialog id="settings-dialog" class="modal-dialog modal-wide" aria-labelledby="settings-dialog-title">
+    <form method="dialog" id="settings-form" class="modal-form">
+      <div class="modal-header-row">
+        <h1 id="settings-dialog-title" class="modal-title">Model Settings</h1>
+        <button type="button" class="icon-btn" id="settings-close-btn" aria-label="Close settings dialog">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M18 6 6 18"/>
+            <path d="m6 6 12 12"/>
+          </svg>
+        </button>
+      </div>
+
+      <div id="settings-ollama-banner" class="notice-banner" role="status">
+        Checking Ollama connection…
+      </div>
+
+      <div class="form-field">
+        <label for="settings-model-select" class="field-label">Installed Ollama model</label>
+        <select id="settings-model-select" class="text-input"></select>
+        <p class="field-hint" id="settings-model-warning" hidden></p>
+      </div>
+
+      <div class="two-col-fields">
+        <div class="form-field">
+          <label for="settings-temperature" class="field-label">
+            Temperature: <strong id="settings-temp-value">0.7</strong>
+          </label>
+          <input type="range" id="settings-temperature" min="0" max="2" step="0.1" value="0.7">
+        </div>
+        <div class="form-field">
+          <label for="settings-max-tokens" class="field-label">Max response length (tokens)</label>
+          <input type="number" id="settings-max-tokens" class="text-input" min="64" max="8192" step="64" value="1024">
+        </div>
+      </div>
+
+      <div class="form-field">
+        <label for="settings-top-k" class="field-label">RAG chunks retrieved (Top K)</label>
+        <input type="number" id="settings-top-k" class="text-input" min="1" max="12" step="1" value="4">
+      </div>
+
+      <div class="form-field">
+        <label for="settings-system-prompt" class="field-label">System prompt</label>
+        <textarea id="settings-system-prompt" class="text-input settings-textarea" rows="4"></textarea>
+      </div>
+
+      <div class="modal-actions">
+        <button type="button" class="btn-secondary" id="settings-reset-btn">Reset Defaults</button>
+        <button type="submit" class="btn-primary" value="save">Save Settings</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Native modal dialog: Performance Dashboard -->
+  <dialog id="dashboard-dialog" class="modal-dialog modal-wide" aria-labelledby="dashboard-dialog-title">
+    <div class="modal-form">
+      <div class="modal-header-row">
+        <h1 id="dashboard-dialog-title" class="modal-title">Performance Dashboard</h1>
+        <button type="button" class="icon-btn" id="dashboard-close-btn" aria-label="Close dashboard">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M18 6 6 18"/>
+            <path d="m6 6 12 12"/>
+          </svg>
+        </button>
+      </div>
+
+      <div class="stats-grid">
+        <div class="stat-card">
+          <span class="stat-label">Current Model</span>
+          <span class="stat-value stat-mono" id="dash-model">—</span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-label">Ollama Status</span>
+          <span class="stat-value" id="dash-ollama-status">—</span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-label">RAG Service Status</span>
+          <span class="stat-value" id="dash-rag-status">—</span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-label">Last Response Time</span>
+          <span class="stat-value" id="dash-duration">—</span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-label">Tokens / Second</span>
+          <span class="stat-value" id="dash-tps">—</span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-label">Conversations</span>
+          <span class="stat-value" id="dash-conversations">0</span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-label">Uploaded Documents</span>
+          <span class="stat-value" id="dash-documents">0</span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-label">Indexed Chunks</span>
+          <span class="stat-value" id="dash-chunks">0</span>
+        </div>
+      </div>
+
+      <div class="modal-actions">
+        <button type="button" class="btn-secondary" id="dash-refresh-btn">Refresh Stats</button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Locally served Markdown, sanitizer, and syntax highlighting libraries -->
+  <script src="/vendor/marked.umd.js"></script>
+  <script src="/vendor/purify.min.js"></script>
+  <script src="/vendor/highlight.min.js"></script>
+  <script type="module" src="script.js"></script>
+</body>
+</html>
